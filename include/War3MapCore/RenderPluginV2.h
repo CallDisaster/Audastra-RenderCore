@@ -298,6 +298,8 @@ struct War3RenderTerrainGridCapabilitiesV2;
 struct War3RenderTerrainGridFrameV2;
 struct War3RenderTerrainGridCaptureFactsV2;
 struct War3RenderCameraProjectionV2;
+struct War3RenderSunShadowsV2;
+struct War3RenderSunShadowStatusV2;
 struct War3RenderPluginApiV2 {
     std::uint32_t structSize;
     std::uint32_t apiVersion;
@@ -410,6 +412,10 @@ struct War3RenderPluginApiV2 {
     // 合同见RenderPluginViewportLighting.h；实例属性随submitEditorModelScene/submitEditorInstanceRoster的扩展结构发送。
     std::int32_t (WAR3_RENDER_CALL* getViewportLightingCapabilities)(War3RendererHandle, std::uint32_t* flags);
     std::int32_t (WAR3_RENDER_CALL* setCameraProjection)(War3RendererHandle, const War3RenderCameraProjectionV2*);
+    // 太阳阴影可选尾部（W3 M1 2b）：两个入口分别核offsetof+sizeof指针及非空，再查能力位SUN_SHADOWS。
+    // 合同见RenderPluginSunShadows.h。
+    std::int32_t (WAR3_RENDER_CALL* setSunShadows)(War3RendererHandle, const War3RenderSunShadowsV2*);
+    std::int32_t (WAR3_RENDER_CALL* getSunShadowStatus)(War3RendererHandle, War3RenderSunShadowStatusV2*);
 };
 using War3GetRenderPluginApiV2 = const War3RenderPluginApiV2* (WAR3_RENDER_CALL*)(std::uint32_t);
 WAR3_RENDER_EXPORT const War3RenderPluginApiV2* WAR3_RENDER_CALL

@@ -111,6 +111,14 @@ war3_render_core_options(war3-viewport-lighting-contract-tests)
 add_test(NAME render-viewport-lighting-contract COMMAND war3-viewport-lighting-contract-tests)
 set_tests_properties(render-viewport-lighting-contract PROPERTIES TIMEOUT 60)
 
+# 太阳阴影只增加 API 尾部（第 48、49 个函数）与设置/状态结构；冻结旧 48 函数前缀。
+add_executable(war3-sun-shadows-contract-tests
+    "${_render_core_repo}/tests/SunShadowsContractTests.cpp")
+target_link_libraries(war3-sun-shadows-contract-tests PRIVATE War3RenderCore::Contract)
+war3_render_core_options(war3-sun-shadows-contract-tests)
+add_test(NAME render-sun-shadows-contract COMMAND war3-sun-shadows-contract-tests)
+set_tests_properties(render-sun-shadows-contract PROPERTIES TIMEOUT 60)
+
 # 静态sampler只增加scene/API尾部；冻结旧40函数、scene/layer布局与能力协商合同。
 add_executable(war3-static-sampler-contract-tests
     "${_render_core_repo}/tests/StaticSamplerContractTests.cpp")

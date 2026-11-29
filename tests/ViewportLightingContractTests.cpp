@@ -25,7 +25,7 @@ static_assert(offsetof(War3RenderEditorRosterAttributesV2, attributes)
 static_assert(offsetof(War3RenderPluginApiV2, getTerrainGridCaptureFacts) == 8 + 45 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, getViewportLightingCapabilities) == 8 + 46 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, setCameraProjection) == 8 + 47 * sizeof(void (*)()));
-static_assert(sizeof(War3RenderPluginApiV2) == 8 + 48 * sizeof(void (*)()));
+static_assert(sizeof(War3RenderPluginApiV2) >= 8 + 48 * sizeof(void (*)())); // 之后的尾部由各自的合同测试冻结
 static_assert(sizeof(War3RenderCameraV2) == 28 && sizeof(War3RenderCapturedFrameV2) == 8 + 40 + 120 + 28 + 4);
 static_assert(WAR3_RENDER_TERRAIN_GRID_FETCH_V1 == 1 && WAR3_RENDER_TERRAIN_GRID_FETCH_UNLIT_V2 == 2);
 static_assert(WAR3_RENDER_ROSTER_INSTANCE_ATTRIBUTES == 2u && WAR3_RENDER_ROSTER_APPEND_ASSETS == 1u);

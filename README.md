@@ -3,7 +3,7 @@
 
 # Audastra RenderCore
 
-Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.26（工程内部名 War3RenderCore）。
+Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.27（工程内部名 War3RenderCore）。
 内容：经典 MDX 有界解析、冻结姿态参考、预热 CPU 批量求值、插件输入可移植校验与原创测试。
 只依赖 C++20 编译器和标准库，不包含 Qt、设备、GPU 后端、MPQ 读取或游戏安装逻辑。
 浮点选项为 MSVC `/fp:precise`、其他编译器 `-ffp-contract=off`。
@@ -55,6 +55,11 @@ FORGE 配置及实际消费者构建都拒绝未提交的共享修改；不要�
 逐位相同的轨迹生效，不改变源键序。成功警告通过独立有界视图提供材质层及原键偏移，
 默认 PoseDiagnostic 仍为32字节。PREM 读取不代表子模型已经发射或 GPU 绘制。
 接口和边界见 `docs/KMTA_PREM_PREVIEW.md`；候选验证回执由消费者记录。
+
+0.1.27 新增太阳阴影可选尾部（`RenderPluginSunShadows.h`，能力位 `WAR3_RENDER_VIEWPORT_CAP_SUN_SHADOWS`）：
+`setSunShadows` 传入 WarVK 级联阴影的输入（投影光向、强度与色调、级数与距离、接收端偏移、调试模式、阴影图边长、
+地面提示），插件画投射物与全屏接收端；`getSunShadowStatus` 按 `getViewInfo` 的同一帧号报告实际画法与两遍的 GPU 时间。
+旧结构体布局与旧入口不变。
 
 0.1.26 新增视口光照可选尾部（`RenderPluginViewportLighting.h`，能力查询 `getViewportLightingCapabilities`）：
 `setCameraProjection` 设置通用透视（竖直视场、固定宽高比、near/far），视图矩阵不变，投影变化递增 viewEpoch；
