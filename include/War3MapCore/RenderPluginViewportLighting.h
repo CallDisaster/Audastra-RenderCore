@@ -20,7 +20,8 @@ constexpr std::uint32_t WAR3_RENDER_VIEWPORT_CAP_INSTANCE_ATTRIBUTES = 4; // 编
 // 0<nearZ<farZ<=1e7，aspect 为 0 或在 [0.1,10]；其余 mode 与越界值拒绝且保留旧投影。
 // 视图矩阵不受影响：eye = target + distance·(cos pitch·cos yaw, cos pitch·sin yaw, sin pitch)，Z 向上，
 // 与游戏 f=(cos rot·cos aoa, sin rot·cos aoa, sin aoa)、eye=target−distance·f 在 rot=yaw+π、aoa=−pitch 时一致。
-// 投影变化递增 viewEpoch；getViewInfo 与各截图回执的 viewProjection 是实际使用的矩阵；天空层同一投影。
+// 投影变化递增 viewEpoch；getViewInfo 与各截图回执的 viewProjection 是实际使用的矩阵。天空层用同一视场与
+// 宽高比，near/far 保持旧值（天空模型远大于游戏 far，画完清深度）。
 // 输入复制，返回 0 仅表示 CPU 接收。
 constexpr std::uint32_t WAR3_RENDER_PROJECTION_DEFAULT = 0;
 constexpr std::uint32_t WAR3_RENDER_PROJECTION_PERSPECTIVE = 1;

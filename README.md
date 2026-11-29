@@ -3,7 +3,7 @@
 
 # Audastra RenderCore
 
-Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.25（工程内部名 War3RenderCore）。
+Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.26（工程内部名 War3RenderCore）。
 内容：经典 MDX 有界解析、冻结姿态参考、预热 CPU 批量求值、插件输入可移植校验与原创测试。
 只依赖 C++20 编译器和标准库，不包含 Qt、设备、GPU 后端、MPQ 读取或游戏安装逻辑。
 浮点选项为 MSVC `/fp:precise`、其他编译器 `-ffp-contract=off`。
@@ -55,6 +55,13 @@ FORGE 配置及实际消费者构建都拒绝未提交的共享修改；不要�
 逐位相同的轨迹生效，不改变源键序。成功警告通过独立有界视图提供材质层及原键偏移，
 默认 PoseDiagnostic 仍为32字节。PREM 读取不代表子模型已经发射或 GPU 绘制。
 接口和边界见 `docs/KMTA_PREM_PREVIEW.md`；候选验证回执由消费者记录。
+
+0.1.26 新增视口光照可选尾部（`RenderPluginViewportLighting.h`，能力查询 `getViewportLightingCapabilities`）：
+`setCameraProjection` 设置通用透视（竖直视场、固定宽高比、near/far），视图矩阵不变，投影变化递增 viewEpoch；
+地表 grid 格式 2（`WAR3_RENDER_TERRAIN_GRID_FETCH_UNLIT_V2`）颜色不含烘焙光照，插件按 groundZ 求法线、
+用场景环境的光向/直射光/环境光逐顶点打光；编辑器模型场景与 roster 可随同一次提交带每实例 rawcode
+（`War3RenderEditorModelSceneAttributesV2` / `War3RenderEditorRosterAttributesV2`），不带属性即视为未知。
+模型包围盒不经 ABI，由插件从顶点计算。旧结构体布局与旧入口不变。
 
 0.1.25 新增可选表面材质尾部（`RenderPluginSurfaceMaterial.h`）：按模型附加切线空间法线图与遮蔽/粗糙度/金属度图
 （glTF 通道）、按世界坐标三平面平铺的细节法线/ORM/颜色亮度及强度参数，供地图给物体类型加的表面材质在预览里着色。经 `War3RenderSurfaceSkinnedSceneV2`

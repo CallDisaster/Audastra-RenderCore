@@ -93,7 +93,7 @@ static_assert(std::is_same_v<decltype(War3RenderPluginApiV2::getTerrainGridCaptu
 static_assert(offsetof(War3RenderPluginApiV2, getTerrainGridCapabilities) == sizeof(FrozenApi43));
 static_assert(offsetof(War3RenderPluginApiV2, submitTerrainGridFrame) == 8 + 44 * sizeof(void(*)()));
 static_assert(offsetof(War3RenderPluginApiV2, getTerrainGridCaptureFacts) == 8 + 45 * sizeof(void(*)()));
-static_assert(sizeof(War3RenderPluginApiV2) == 8 + 46 * sizeof(void(*)()));
+static_assert(sizeof(War3RenderPluginApiV2) >= 8 + 46 * sizeof(void(*)())); // 之后的尾部由各自合同测试冻结
 
 #define AT(type, member, offset) static_assert(offsetof(type, member) == offset)
 #define GROUND(member, index) AT(War3RenderTerrainGridGroundVertexV2, member, index * sizeof(float))
@@ -199,8 +199,10 @@ void CheckCapabilities() {
     War3RenderPluginApiV2 api{}; api.apiVersion = WAR3_RENDER_PLUGIN_API_V2;
     api.getTerrainGridCapabilities = CapsFixture; api.submitTerrainGridFrame = SubmitFixture;
     api.getTerrainGridCaptureFacts = FactsFixture;
+    // 网格尾部到 getTerrainGridCaptureFacts 为止；之后还有别的尾部，不能用整张表的大小减 1 代表“缺最后一项”。
+    constexpr std::size_t gridTailEnd = offsetof(War3RenderPluginApiV2, getTerrainGridCaptureFacts) + sizeof(api.getTerrainGridCaptureFacts);
     for (std::size_t bytes : {sizeof(FrozenApi43), offsetof(War3RenderPluginApiV2, submitTerrainGridFrame),
-                             offsetof(War3RenderPluginApiV2, getTerrainGridCaptureFacts), sizeof(api) - 1}) {
+                             offsetof(War3RenderPluginApiV2, getTerrainGridCaptureFacts), gridTailEnd - 1}) {
         api.structSize = static_cast<std::uint32_t>(bytes);
         Check(!Consumer(api) && queryCalls == 0, "partial table read/called a new slot");
     }

@@ -103,6 +103,14 @@ war3_render_core_options(war3-particle-material-contract-tests)
 add_test(NAME render-particle-material-contract COMMAND war3-particle-material-contract-tests)
 set_tests_properties(render-particle-material-contract PROPERTIES TIMEOUT 60)
 
+# 视口光照（W3）只增加 API 尾部与扩展场景/roster 结构；冻结旧 46 函数与旧前缀。
+add_executable(war3-viewport-lighting-contract-tests
+    "${_render_core_repo}/tests/ViewportLightingContractTests.cpp")
+target_link_libraries(war3-viewport-lighting-contract-tests PRIVATE War3RenderCore::Contract)
+war3_render_core_options(war3-viewport-lighting-contract-tests)
+add_test(NAME render-viewport-lighting-contract COMMAND war3-viewport-lighting-contract-tests)
+set_tests_properties(render-viewport-lighting-contract PROPERTIES TIMEOUT 60)
+
 # 静态sampler只增加scene/API尾部；冻结旧40函数、scene/layer布局与能力协商合同。
 add_executable(war3-static-sampler-contract-tests
     "${_render_core_repo}/tests/StaticSamplerContractTests.cpp")

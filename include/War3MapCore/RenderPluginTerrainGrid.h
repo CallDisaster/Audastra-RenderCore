@@ -11,8 +11,10 @@ constexpr std::uint32_t WAR3_RENDER_TERRAIN_GRID_FETCH_V1 = 1;
 // 只改颜色语义：GroundVertex的texture/fallback RGB与transition顶点RGB不乘地表shade（荒芜近似tint照旧），
 // 插件按groundZ求逐顶点法线并在前向pass里做方向光+环境光。法线与宿主烘焙shade同一规则：
 // slopeX=(z[e]-z[w])/((e-w)*128)，e/w为x±1，边缘退为单侧差分；slopeY同理；n=normalize(-slopeX,-slopeY,1)。
-// transition顶点XY落在grid角点上，取该角点的法线。水颜色不受影响。能力结构的gridFormat仍报告1；
-// 捕获事实的gridFormat报告实际所画mesh的格式。光照参数来源待视口光照核心定稿。
+// transition顶点XY落在grid角点上，取该角点的法线。光照取setEnvironment的towardLight/lightColor/ambientColor
+// （与模型同一组），逐顶点（Gouraud）：shade=saturate(ambient+lightColor*max(N·normalize(L),0))逐分量，
+// 顶点色=颜色*shade后插值，再逐像素乘贴图。水颜色不受影响。能力结构的gridFormat仍报告1；
+// 捕获事实的gridFormat报告实际所画mesh的格式。
 constexpr std::uint32_t WAR3_RENDER_TERRAIN_GRID_FETCH_UNLIT_V2 = 2;
 constexpr std::uint32_t WAR3_RENDER_TERRAIN_GRID_HAS_BLIGHT = 1;
 constexpr std::uint32_t WAR3_RENDER_TERRAIN_GRID_HAS_WATER = 2;
