@@ -297,6 +297,7 @@ struct War3RenderTerrainBlightFrameV2;
 struct War3RenderTerrainGridCapabilitiesV2;
 struct War3RenderTerrainGridFrameV2;
 struct War3RenderTerrainGridCaptureFactsV2;
+struct War3RenderCameraProjectionV2;
 struct War3RenderPluginApiV2 {
     std::uint32_t structSize;
     std::uint32_t apiVersion;
@@ -405,6 +406,10 @@ struct War3RenderPluginApiV2 {
         const War3RenderTerrainGridFrameV2*);
     std::int32_t (WAR3_RENDER_CALL* getTerrainGridCaptureFacts)(War3RendererHandle,
         const War3RenderViewInfoV2* expected, War3RenderTerrainGridCaptureFactsV2*);
+    // 视口光照可选尾部（W3）：两个入口分别核offsetof+sizeof指针及非空，再查明确能力位。
+    // 合同见RenderPluginViewportLighting.h；实例属性随submitEditorModelScene/submitEditorInstanceRoster的扩展结构发送。
+    std::int32_t (WAR3_RENDER_CALL* getViewportLightingCapabilities)(War3RendererHandle, std::uint32_t* flags);
+    std::int32_t (WAR3_RENDER_CALL* setCameraProjection)(War3RendererHandle, const War3RenderCameraProjectionV2*);
 };
 using War3GetRenderPluginApiV2 = const War3RenderPluginApiV2* (WAR3_RENDER_CALL*)(std::uint32_t);
 WAR3_RENDER_EXPORT const War3RenderPluginApiV2* WAR3_RENDER_CALL
