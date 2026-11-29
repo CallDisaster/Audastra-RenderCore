@@ -15,8 +15,11 @@ constexpr std::uint32_t WAR3_RENDER_VIEWPORT_CAP_SUN_SHADOWS = 8;
 // setSunShadows(handle, settings)：复制输入，返回 0 仅表示 CPU 接收，下一次 Draw 起生效。
 // enabled=0：关阴影，此时只核 structSize 与 enabled，其余字段不读；画面与从未设置时逐像素相同。
 // enabled=1：每帧先按 castDirection 算级联（插件每个 renderer 持有一个级联计算器，帧号每帧加一），把地表 grid
-// 基础层、悬崖与模型的不透明层和透明测试层画进阴影图，世界（含半透明物体）画完后用一遍全屏接收端乘上阴影，
-// 再画叠加线。粒子、条带、叠加/混合/调制层、地面贴花层、天空层、水面与叠加线不投影。
+// 基础层、悬崖与模型的不透明层、透明层和混合层画进阴影图，世界（含半透明物体）画完后用一遍全屏接收端乘上阴影，
+// 再画叠加线。透明层与混合层按 1.27a 的 Alpha 测试阈值投影（192/255 与 4/255）：
+// - 静态层 alpha 折进阈值（阈值除以层 alpha），层 alpha 低于阈值时整层不投影；
+// - 动态层 alpha 与 GEOA 只决定画不画：为 0 时整片移出，否则阈值只比贴图 alpha（与 WarVK 只比贴图 alpha 相同）。
+// 粒子、条带、叠加/调制层、地面贴花层、天空层、水面与叠加线不投影。
 // - castDirection：从太阳指向地面（WarVK 太阳周期的 direction），长度须大于 1e-6；插件交给级联计算器。
 // - fallbackDirection：本帧没有级联时接收端用的光向（WarVK 设置里太阳的 direction），长度须大于 1e-6。
 // - shadowStrength 0..1：太阳周期的 shadowStrength；csm.setEnabled 关掉时宿主给 0。shadowTint 每通道 0..1。

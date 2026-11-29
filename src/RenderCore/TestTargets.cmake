@@ -119,6 +119,14 @@ war3_render_core_options(war3-sun-shadows-contract-tests)
 add_test(NAME render-sun-shadows-contract COMMAND war3-sun-shadows-contract-tests)
 set_tests_properties(render-sun-shadows-contract PROPERTIES TIMEOUT 60)
 
+# 地表光只增加 API 尾部（第 50 个函数）与光照结构；冻结旧 50 函数前缀。
+add_executable(war3-terrain-light-contract-tests
+    "${_render_core_repo}/tests/TerrainLightContractTests.cpp")
+target_link_libraries(war3-terrain-light-contract-tests PRIVATE War3RenderCore::Contract)
+war3_render_core_options(war3-terrain-light-contract-tests)
+add_test(NAME render-terrain-light-contract COMMAND war3-terrain-light-contract-tests)
+set_tests_properties(render-terrain-light-contract PROPERTIES TIMEOUT 60)
+
 # 静态sampler只增加scene/API尾部；冻结旧40函数、scene/layer布局与能力协商合同。
 add_executable(war3-static-sampler-contract-tests
     "${_render_core_repo}/tests/StaticSamplerContractTests.cpp")
