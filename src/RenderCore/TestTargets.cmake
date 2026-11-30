@@ -127,6 +127,14 @@ war3_render_core_options(war3-terrain-light-contract-tests)
 add_test(NAME render-terrain-light-contract COMMAND war3-terrain-light-contract-tests)
 set_tests_properties(render-terrain-light-contract PROPERTIES TIMEOUT 60)
 
+# 点光只增加 API 尾部（第 51、52 个函数）与灯表、状态结构；冻结旧 51 函数前缀。
+add_executable(war3-point-lights-contract-tests
+    "${_render_core_repo}/tests/PointLightsContractTests.cpp")
+target_link_libraries(war3-point-lights-contract-tests PRIVATE War3RenderCore::Contract)
+war3_render_core_options(war3-point-lights-contract-tests)
+add_test(NAME render-point-lights-contract COMMAND war3-point-lights-contract-tests)
+set_tests_properties(render-point-lights-contract PROPERTIES TIMEOUT 60)
+
 # 静态sampler只增加scene/API尾部；冻结旧40函数、scene/layer布局与能力协商合同。
 add_executable(war3-static-sampler-contract-tests
     "${_render_core_repo}/tests/StaticSamplerContractTests.cpp")

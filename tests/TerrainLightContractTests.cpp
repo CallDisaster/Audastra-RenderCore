@@ -10,7 +10,7 @@ namespace {
 static_assert(offsetof(War3RenderPluginApiV2, setSunShadows) == 8 + 48 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, getSunShadowStatus) == 8 + 49 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, setTerrainLight) == 8 + 50 * sizeof(void (*)()));
-static_assert(sizeof(War3RenderPluginApiV2) == 8 + 51 * sizeof(void (*)()));
+static_assert(sizeof(War3RenderPluginApiV2) >= 8 + 51 * sizeof(void (*)()));
 // 能力位与已有四位不重叠。
 static_assert(WAR3_RENDER_VIEWPORT_CAP_TERRAIN_LIGHT == 16u);
 static_assert((WAR3_RENDER_VIEWPORT_CAP_TERRAIN_LIGHT & (WAR3_RENDER_VIEWPORT_CAP_PROJECTION
