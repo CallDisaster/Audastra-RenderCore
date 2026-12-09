@@ -17,6 +17,9 @@ inline constexpr std::uint32_t WAR3_RENDER_MODEL_LAYER_CAP_GROUND_DECAL_PREVIEW 
 // 只接受模型，不接受粒子。宿主先查询能力位。
 inline constexpr std::uint32_t WAR3_RENDER_MODEL_LAYER_SKY = 2;
 inline constexpr std::uint32_t WAR3_RENDER_MODEL_LAYER_CAP_SKY = 2;
+// 插件接受材质层 flags 的 WAR3_RENDER_MODEL_NO_SHADOW_CAST（16），主场景和附加层都适用。
+// 不是层角色，只是能力位；没有这一位的插件收到 16 会整份拒绝，宿主须先查询。0.1.30 起。
+inline constexpr std::uint32_t WAR3_RENDER_MODEL_LAYER_CAP_NO_SHADOW_CAST = 4;
 extern "C" {
 struct War3RenderModelSceneLayerV2 {
     std::uint32_t structSize, reserved;

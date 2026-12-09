@@ -67,6 +67,7 @@ constexpr std::uint32_t WAR3_RENDER_POINT_LIGHTS_RESOLUTION_REDUCED = 16; // 实
 // getSunShadowStatus：frameCount 与截图回执同一计数，带 GPU_TIME 时计时属于这一帧。
 // - lightCount：排序后进灯块的灯数；shadowLightCount：画了立方阴影的灯数（PlanPointShadows 的 lightCount）。
 // - shadowResolution：实际立方图边长（没画阴影为 0）；casterDrawCount：各灯各面投射物 draw 次数之和。
+//   材质层 flags 带 WAR3_RENDER_MODEL_NO_SHADOW_CAST（0.1.30）的层不进立方面，不计入。
 // - settingsRevision：那一帧所用设置的序号（0 = 从未设置）。没加点光的帧 flags 不含 DRAWN，数值字段为 0。
 // status->structSize 为调用方输入，至少为本结构大小；更大的结构只写已知前缀。成功（返回 0）才写输出。
 struct War3RenderPointLightStatusV2 {

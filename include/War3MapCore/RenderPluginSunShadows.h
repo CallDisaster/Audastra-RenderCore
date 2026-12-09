@@ -19,7 +19,8 @@ constexpr std::uint32_t WAR3_RENDER_VIEWPORT_CAP_SUN_SHADOWS = 8;
 // 再画叠加线。透明层与混合层按 1.27a 的 Alpha 测试阈值投影（192/255 与 4/255）：
 // - 静态层 alpha 折进阈值（阈值除以层 alpha），层 alpha 低于阈值时整层不投影；
 // - 动态层 alpha 与 GEOA 只决定画不画：为 0 时整片移出，否则阈值只比贴图 alpha（与 WarVK 只比贴图 alpha 相同）。
-// 粒子、条带、叠加/调制层、地面贴花层、天空层、水面与叠加线不投影。
+// 粒子、条带、叠加/调制层、地面贴花层、天空层、水面与叠加线不投影；材质层 flags 带 WAR3_RENDER_MODEL_NO_SHADOW_CAST
+// （0.1.30）的层也不投影，不计入 casterDrawCount。
 // - castDirection：从太阳指向地面（WarVK 太阳周期的 direction），长度须大于 1e-6；插件交给级联计算器。
 // - fallbackDirection：本帧没有级联时接收端用的光向（WarVK 设置里太阳的 direction），长度须大于 1e-6。
 // - shadowStrength 0..1：太阳周期的 shadowStrength；csm.setEnabled 关掉时宿主给 0。shadowTint 每通道 0..1。

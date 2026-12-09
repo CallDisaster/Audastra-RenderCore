@@ -130,15 +130,20 @@ struct War3RenderTerrainMipSceneV2 {
 struct War3RenderModelVertexV2 { float x, y, z, nx, ny, nz, u, v; };
 constexpr std::uint32_t WAR3_RENDER_MODEL_NO_TEXTURE = UINT32_MAX;
 // filterMode 同 MDX：0 不透明、1 透明测试(alpha≥0.75)、2 混合、3 叠加、4 叠加 alpha、5 调制、6 双倍调制。
-// flags：1 无光照、2 不受雾影响、4 不写深度、8 剔除背面；可组合，未知位拒绝。
+// flags：1 无光照、2 不受雾影响、4 不写深度、8 剔除背面、16 不投影；可组合，未知位拒绝。
 // 未置 8 的层双面绘制。置 8 时剔除背面：正面为模型→世界变换后从法线一侧看去逆时针
 // （右手、Z 向上），与 MDX 非双面层在游戏里的剔除方向一致。
 constexpr std::uint32_t WAR3_RENDER_MODEL_UNSHADED = 1;
 constexpr std::uint32_t WAR3_RENDER_MODEL_UNFOGGED = 2;
 constexpr std::uint32_t WAR3_RENDER_MODEL_NO_DEPTH_WRITE = 4;
 constexpr std::uint32_t WAR3_RENDER_MODEL_CULL_BACK = 8;
+// 置 16 的层不进太阳阴影的级联和点光阴影的立方面，也不计入投射物统计；接收阴影与光照照旧，由其余位决定。
+// 用于编辑器辅助模型这类游戏里不存在的东西。0.1.30 起；宿主只在插件报告
+// WAR3_RENDER_MODEL_LAYER_CAP_NO_SHADOW_CAST 后才置这一位，旧插件按未知位整份拒绝。
+constexpr std::uint32_t WAR3_RENDER_MODEL_NO_SHADOW_CAST = 16;
 constexpr std::uint32_t WAR3_RENDER_MODEL_LAYER_FLAGS = WAR3_RENDER_MODEL_UNSHADED
-    | WAR3_RENDER_MODEL_UNFOGGED | WAR3_RENDER_MODEL_NO_DEPTH_WRITE | WAR3_RENDER_MODEL_CULL_BACK;
+    | WAR3_RENDER_MODEL_UNFOGGED | WAR3_RENDER_MODEL_NO_DEPTH_WRITE | WAR3_RENDER_MODEL_CULL_BACK
+    | WAR3_RENDER_MODEL_NO_SHADOW_CAST;
 struct War3RenderModelLayerV2 { std::uint32_t textureIndex, filterMode, flags; float alpha; };
 // indices 为 16 位；baseVertex 为该网格首顶点在 vertices 中的位置。
 struct War3RenderModelMeshV2 { std::uint32_t firstIndex, indexCount, baseVertex, firstLayer, layerCount; };

@@ -3,7 +3,7 @@
 
 # Audastra RenderCore
 
-Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.29（工程内部名 War3RenderCore）。
+Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.30（工程内部名 War3RenderCore）。
 内容：经典 MDX 有界解析、冻结姿态参考、预热 CPU 批量求值、插件输入可移植校验与原创测试。
 只依赖 C++20 编译器和标准库，不包含 Qt、设备、GPU 后端、MPQ 读取或游戏安装逻辑。
 浮点选项为 MSVC `/fp:precise`、其他编译器 `-ffp-contract=off`。
@@ -55,6 +55,10 @@ FORGE 配置及实际消费者构建都拒绝未提交的共享修改；不要�
 逐位相同的轨迹生效，不改变源键序。成功警告通过独立有界视图提供材质层及原键偏移，
 默认 PoseDiagnostic 仍为32字节。PREM 读取不代表子模型已经发射或 GPU 绘制。
 接口和边界见 `docs/KMTA_PREM_PREVIEW.md`；候选验证回执由消费者记录。
+
+0.1.30 材质层 flags 新增 16 `WAR3_RENDER_MODEL_NO_SHADOW_CAST`（能力位 `WAR3_RENDER_MODEL_LAYER_CAP_NO_SHADOW_CAST` = 4，
+经 `getModelLayerCapabilities` 报告）：带这一位的层不进太阳阴影级联和点光立方阴影，不计入投射物统计；
+光照和接收阴影不受影响。用于编辑器辅助模型。旧插件仍按未知位整份拒绝，宿主先查询能力。结构体布局不变。
 
 0.1.29 新增点光可选尾部（`RenderPluginPointLights.h`，能力位 `WAR3_RENDER_VIEWPORT_CAP_POINT_LIGHTS`）：
 `setPointLights` 传入 WarVK 灯表里开着的灯（按创建顺序）与两个全局开关、立方阴影边长与偏移，插件按 WarVK 的规则
