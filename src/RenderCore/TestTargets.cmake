@@ -135,6 +135,14 @@ war3_render_core_options(war3-point-lights-contract-tests)
 add_test(NAME render-point-lights-contract COMMAND war3-point-lights-contract-tests)
 set_tests_properties(render-point-lights-contract PROPERTIES TIMEOUT 60)
 
+# 天空光只增加 API 尾部（第 53 个函数）与光照结构；冻结旧 53 函数前缀。
+add_executable(war3-sky-light-contract-tests
+    "${_render_core_repo}/tests/SkyLightContractTests.cpp")
+target_link_libraries(war3-sky-light-contract-tests PRIVATE War3RenderCore::Contract)
+war3_render_core_options(war3-sky-light-contract-tests)
+add_test(NAME render-sky-light-contract COMMAND war3-sky-light-contract-tests)
+set_tests_properties(render-sky-light-contract PROPERTIES TIMEOUT 60)
+
 # 静态sampler只增加scene/API尾部；冻结旧40函数、scene/layer布局与能力协商合同。
 add_executable(war3-static-sampler-contract-tests
     "${_render_core_repo}/tests/StaticSamplerContractTests.cpp")

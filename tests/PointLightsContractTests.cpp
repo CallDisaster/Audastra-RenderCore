@@ -11,7 +11,7 @@ static_assert(offsetof(War3RenderPluginApiV2, getSunShadowStatus) == 8 + 49 * si
 static_assert(offsetof(War3RenderPluginApiV2, setTerrainLight) == 8 + 50 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, setPointLights) == 8 + 51 * sizeof(void (*)()));
 static_assert(offsetof(War3RenderPluginApiV2, getPointLightStatus) == 8 + 52 * sizeof(void (*)()));
-static_assert(sizeof(War3RenderPluginApiV2) == 8 + 53 * sizeof(void (*)()));
+static_assert(sizeof(War3RenderPluginApiV2) >= 8 + 53 * sizeof(void (*)())); // 之后的尾部由各自的合同测试冻结
 // 能力位与已有五位不重叠。
 static_assert(WAR3_RENDER_VIEWPORT_CAP_POINT_LIGHTS == 32u);
 static_assert((WAR3_RENDER_VIEWPORT_CAP_POINT_LIGHTS & (WAR3_RENDER_VIEWPORT_CAP_PROJECTION
