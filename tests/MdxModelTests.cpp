@@ -411,21 +411,41 @@ void TestPosePreviewSemantics() {
     model.helpers[0].flags = 0x40;
     const auto lockZ = SampleMdxNodePose(model, {0, 500, 500, 0, side});
     Require(lockZ.Succeeded(), "锁 Z 的相机预览");
-    Near(lockZ.value->chain[0].worldMatrix[4], 1, "锁 Z 只绕 Z 朝向相机");
+    Near(lockZ.value->chain[0].worldMatrix[0], 1, "锁 Z 的 +X 朝向相机 +X");
+    const auto lockZFront = SampleMdxNodePose(model, {0, 500, 500, 0, MdxPoseCamera{{6, 10, 30}, {0, 0, 1}}});
+    Require(lockZFront.Succeeded(), "锁 Z、镜头抬高的相机预览");
+    Near(lockZFront.value->chain[0].worldMatrix[1], 1, "锁 Z 只绕竖直轴转，+X 朝向镜头的水平方向 +Y");
+    Near(lockZFront.value->chain[0].worldMatrix[4], -1, "锁 Z 的 +Y 朝向 -X，保持右手");
+    Near(lockZFront.value->chain[0].worldMatrix[10], 1, "锁 Z 的 +Z 保持竖直");
     model.helpers[0].flags = 0x10;
     const auto lockX = SampleMdxNodePose(model, {0, 500, 500, 0,
         MdxPoseCamera{{6, 0, 10}, {0, 0, 1}}});
     Require(lockX.Succeeded(), "锁 X 的相机预览");
+    Near(lockX.value->chain[0].worldMatrix[0], 1, "锁 X 保持自身 X 轴");
     Near(lockX.value->chain[0].worldMatrix[6], 1, "锁 X 的 +Y 朝向 +Z");
+    Near(lockX.value->chain[0].worldMatrix[9], 1, "锁 X 的 +Z 与原版一样是镜像的，朝向 +Y");
     model.helpers[0].flags = 0x20;
     const auto lockY = SampleMdxNodePose(model, {0, 500, 500, 0, side});
     Require(lockY.Succeeded(), "锁 Y 的相机预览");
-    Near(lockY.value->chain[0].worldMatrix[8], 1, "锁 Y 的 +Z 朝向 +X");
+    Near(lockY.value->chain[0].worldMatrix[0], 1, "锁 Y 的 +X 朝向相机 +X");
+    const auto lockYAbove = SampleMdxNodePose(model, {0, 500, 500, 0, MdxPoseCamera{{6, 0, 10}, {0, 0, 1}}});
+    Require(lockYAbove.Succeeded(), "锁 Y、镜头在正上方的相机预览");
+    Near(lockYAbove.value->chain[0].worldMatrix[2], 1, "锁 Y 的 +X 朝向 +Z");
+    Near(lockYAbove.value->chain[0].worldMatrix[5], 1, "锁 Y 保持自身 Y 轴");
+    Near(lockYAbove.value->chain[0].worldMatrix[8], -1, "锁 Y 的 +Z 朝向 -X，保持右手");
     model.helpers[0].flags = 0x80;
     Require(SampleMdxNodePose(model, {0, 500, 500, 0, side}).Succeeded(),
         "CameraAnchored 的相机朝向通用预览");
     model.helpers[0].flags = 0x10 | 0x40;
-    PoseRejected(model, {0, 500, 500, 0, side}, "MDX_POSE_CAMERA_FLAGS_UNSUPPORTED");
+    const auto lockBoth = SampleMdxNodePose(model, {0, 500, 500, 0,
+        MdxPoseCamera{{6, 0, 10}, {0, 0, 1}}});
+    Require(lockBoth.Succeeded(), "多个锁轴按 X、Y、Z 取第一个");
+    Near(lockBoth.value->chain[0].worldMatrix[6], 1, "同时锁 X 与 Z 时按锁 X 处理");
+    model.helpers[0].flags = 0x8 | 0x40;
+    const auto faceFirst = SampleMdxNodePose(model, {0, 500, 500, 0,
+        MdxPoseCamera{{6, 0, 10}, {0, 1, 0}}});
+    Require(faceFirst.Succeeded(), "整体朝向优先于锁轴");
+    Near(faceFirst.value->chain[0].worldMatrix[2], 1, "整体朝向时 +X 直指镜头，不受锁 Z 限制");
     model.helpers[0].flags = 0x8;
     PoseRejected(model, {0, 500, 500, 0, MdxPoseCamera{{500000, 0, 0}, {0, 0, 1}}},
         "MDX_POSE_CAMERA_INVALID");

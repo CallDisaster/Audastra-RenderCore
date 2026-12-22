@@ -348,78 +348,55 @@ Vec3 PivotWorld(const Matrix& matrix, const Vec3& pivot) {
     return result;
 }
 
-Matrix AxisRotation(std::size_t axis, double cosine, double sine) {
+bool IsAxisLocked(std::uint32_t flags) { return (flags & 0x8u) == 0 && (flags & 0x70u) != 0; }
+Matrix Columns(const Vec3& x, const Vec3& y, const Vec3& z) {
     auto matrix = Identity();
-    const auto a = (axis + 1) % 3, b = (axis + 2) % 3;
-    matrix[a * 4 + a] = static_cast<float>(cosine);
-    matrix[b * 4 + a] = static_cast<float>(-sine);
-    matrix[a * 4 + b] = static_cast<float>(sine);
-    matrix[b * 4 + b] = static_cast<float>(cosine);
+    for (std::size_t row = 0; row < 3; ++row) {
+        matrix[row] = x[row]; matrix[4 + row] = y[row]; matrix[8 + row] = z[row];
+    }
     return matrix;
 }
-
-Matrix FacingBasis(const Vec3& towardEye, const Vec3& cameraUp, std::uint32_t flags,
+// 游戏（1.27a）与原版编辑器同一段代码的朝向规则，列向量基 [X,Y,Z]：
+//   0x8  整体朝向：X 朝镜头，Y 水平，Z = X×Y；优先于锁轴。多个锁轴同时出现时按 X、Y、Z 取第一个。
+//   0x10 锁 X：X 保持节点当前的轴，Y 朝镜头，Z = Y×X（原版这一种就是镜像的）。
+//   0x20 锁 Y：Y 保持节点当前的轴，X 朝镜头，Z = X×Y。
+//   0x40 锁 Z：Z 固定竖直，X 朝镜头，Y = Z×X。
+// axes 是节点当前的矩阵，平移就是它的轴心位置。
+Matrix FacingBasis(const MdxPoseCamera& camera, const Matrix& axes, std::uint32_t flags,
     std::vector<Diagnostic>& warnings, std::uint32_t objectId) {
-    const auto lock = flags & 0x70u;
-    if (lock != 0 && lock != 0x10u && lock != 0x20u && lock != 0x40u)
-        Fail("MDX_POSE_CAMERA_FLAGS_UNSUPPORTED", "相机节点同时锁定多个轴，通用预览没有确定的自由度。");
-    if (lock != 0) {
-        const std::size_t axis = lock == 0x10u ? 0 : lock == 0x20u ? 1 : 2;
-        // X/Z 锁轴以 +Y 为面朝方向；Y 锁轴以 +Z 为面朝方向。
-        const std::size_t a = axis == 1 ? 2 : 1;
-        const std::size_t b = 3 - axis - a;
-        const double towardA = towardEye[a], towardB = towardEye[b];
-        const auto length = std::hypot(towardA, towardB);
-        if (length < 1e-8) {
+    const auto cameraUp = UnitVector(camera.up, "MDX_POSE_CAMERA_INVALID");
+    const Vec3 towardEye = Subtract(camera.eye, {axes[12], axes[13], axes[14]});
+    if (IsAxisLocked(flags)) {
+        const std::size_t axis = (flags & 0x10u) != 0 ? 0 : (flags & 0x20u) != 0 ? 1 : 2;
+        Vec3 fixed{0, 0, 1};
+        if (axis != 2)
+            for (std::size_t row = 0; row < 3; ++row) fixed[row] = axes[axis * 4 + row];
+        const auto fixedLength = std::hypot(static_cast<double>(fixed[0]), fixed[1], fixed[2]);
+        const auto side = Cross(towardEye, fixed);
+        const auto sideLength = std::hypot(static_cast<double>(side[0]), side[1], side[2]);
+        if (fixedLength < 1e-8 || sideLength < 1e-8) {
             PreviewWarning(warnings, "MDX_POSE_CAMERA_AXIS_SINGULAR", "objectId="
-                + std::to_string(objectId) + " 视线平行锁定轴，保留零角度通用预览。");
+                + std::to_string(objectId) + " 视线平行锁定轴，保留零角度预览。");
             return Identity();
         }
-        // Rodrigues 对单位主轴的二维平面旋转；符号由右手坐标与列向量约定决定。
-        const auto reference = Vec3{a == 0 ? 1.0f : 0.0f, a == 1 ? 1.0f : 0.0f, a == 2 ? 1.0f : 0.0f};
-        const auto rotated = Cross(Vec3{axis == 0 ? 1.0f : 0.0f,
-            axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f}, reference);
-        const double cosine = towardA / length;
-        const double sine = towardEye[b] / (length * rotated[b]);
-        return AxisRotation(axis, cosine, sine);
+        Vec3 unitFixed{}, unitSide{};
+        for (std::size_t row = 0; row < 3; ++row) {
+            unitFixed[row] = static_cast<float>(fixed[row] / fixedLength);
+            unitSide[row] = static_cast<float>(side[row] / sideLength);
+        }
+        const auto toward = Cross(unitFixed, unitSide);
+        if (axis == 0) return Columns(unitFixed, toward, unitSide);
+        if (axis == 1) return Columns(toward, unitFixed, unitSide);
+        return Columns(toward, Cross(unitFixed, toward), unitFixed);
     }
-    // 无锁 billboard 的本地 YZ 平面以 +X 为法线，列 [facing,right,up] 保持右手基。
-    // 这是通用算法预览；尚未用原版逐帧矩阵确认，锁轴路径保持既有规则。
     const auto facing = UnitVector(towardEye, "MDX_POSE_CAMERA_INVALID");
     auto right = Cross(cameraUp, facing);
     if (std::hypot(static_cast<double>(right[0]), right[1], right[2]) < 1e-8)
         right = Cross(std::abs(facing[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0}, facing);
     right = UnitVector(right, "MDX_POSE_CAMERA_INVALID");
-    const auto up = UnitVector(Cross(facing, right), "MDX_POSE_CAMERA_INVALID");
-    auto matrix = Identity();
-    for (std::size_t row = 0; row < 3; ++row) {
-        matrix[row] = facing[row];
-        matrix[4 + row] = right[row];
-        matrix[8 + row] = up[row];
-    }
-    return matrix;
+    return Columns(facing, right, UnitVector(Cross(facing, right), "MDX_POSE_CAMERA_INVALID"));
 }
 
-Matrix CameraFacingWorld(const MdxPoseNode& node, const Matrix& staticWorld,
-    const MdxPoseCamera& camera, std::uint32_t flags, std::vector<Diagnostic>& warnings) {
-    const auto anchor = PivotWorld(staticWorld, node.pivot);
-    const auto towardEye = Subtract(camera.eye, anchor);
-    const auto basis = FacingBasis(towardEye, UnitVector(camera.up, "MDX_POSE_CAMERA_INVALID"),
-        flags, warnings, node.objectId);
-    auto spin = node;
-    spin.pivot = {};
-    spin.translation = {};
-    const auto oriented = Multiply(basis, LocalMatrix(spin));
-    auto world = oriented;
-    for (std::size_t row = 0; row < 3; ++row) {
-        double moved = anchor[row];
-        for (std::size_t column = 0; column < 3; ++column)
-            moved -= static_cast<double>(oriented[column * 4 + row]) * node.pivot[column];
-        world[12 + row] = static_cast<float>(moved);
-    }
-    CheckFinite(world);
-    return world;
-}
 
 #include "MdxInheritanceReference.inl"
 
@@ -512,11 +489,12 @@ MdxPoseSample Sample(const MdxModel& model, const MdxPoseRequest& request,
             request.globalElapsedMs, source.objectId, "KGSC", warnings, nodeKeys);
         node.localMatrix = LocalMatrix(node);
         node.worldMatrix = result.chain.empty() ? node.localMatrix : Multiply(result.chain.back().worldMatrix, node.localMatrix);
-        if ((source.flags & 7u) != 0)
-            node.worldMatrix = InheritedWorld(node, result.chain.empty() ? nullptr : &result.chain.back(), source.flags);
-        if ((source.flags & 0xF8u) != 0) {
+        const bool facing = (source.flags & 0xF8u) != 0;
+        if ((source.flags & 7u) != 0 || (facing && request.camera))
+            node.worldMatrix = InheritedWorld(node, result.chain.empty() ? nullptr : &result.chain.back(), source.flags,
+                facing && request.camera ? &*request.camera : nullptr, warnings);
+        if (facing) {
             if (request.camera) {
-                node.worldMatrix = CameraFacingWorld(node, node.worldMatrix, *request.camera, source.flags, warnings);
                 PreviewWarning(warnings, "MDX_POSE_GENERIC_CAMERA_PREVIEW", "objectId="
                     + std::to_string(source.objectId) + " 使用有界相机朝向通用算法预览，非原版等价证明。");
             } else {

@@ -3,7 +3,9 @@
 
 // 只用于参考求值器；独立于 RenderCore。完整静态汇编依据见 RenderCore/Inheritance.md。
 // 根输入固定为模型局部单位变换；0x1/0x2/0x4 分别为不继承平移/缩放/旋转。
-Matrix InheritedWorld(const MdxPoseNode& node, const MdxPoseNode* parent, std::uint32_t flags) {
+// camera 非空时，朝向镜头的节点按游戏的次序在继承流程里转向。
+Matrix InheritedWorld(const MdxPoseNode& node, const MdxPoseNode* parent, std::uint32_t flags,
+    const MdxPoseCamera* camera, std::vector<Diagnostic>& warnings) {
     auto matrix = parent ? parent->worldMatrix : Identity();
     const Vec3 parentPivot = parent ? parent->pivot : Vec3{};
     // 原生遍历栈保存变换后的父轴心，而 worldMatrix 已包含末尾 T(-pivot)。
@@ -40,10 +42,21 @@ Matrix InheritedWorld(const MdxPoseNode& node, const MdxPoseNode* parent, std::u
     for (std::size_t axis = 0; axis < 3; ++axis)
         delta[axis] = (node.pivot[axis] - ((flags & 1u) ? 0.0f : parentPivot[axis])) + node.translation[axis];
     translate(delta);
+    // 转向镜头（6F77E5A0/E650/E830/EA10）：线性部分先换成各轴长度，再乘朝向基。
+    const auto face = [&] {
+        const auto basis = FacingBasis(*camera, matrix, flags, warnings, node.objectId);
+        strip(4u);
+        matrix = Multiply(matrix, basis);
+    };
+    const bool locked = IsAxisLocked(flags);
+    // 整体朝向在剥离父级旋转之前，所以同时“不继承旋转”的节点转完又被清掉，不朝镜头。
+    if (camera && !locked) face();
     if ((flags & 7u) == 4u) strip(4u);
     auto rotation = node;
     rotation.translation = {}; rotation.pivot = {}; rotation.scaling = {1, 1, 1};
     matrix = Multiply(matrix, LocalMatrix(rotation));
+    // 锁轴在自身旋转之后、剥离父级缩放之前，用的是转过之后的轴。
+    if (camera && locked) face();
     // 原版此分支在本节点旋转之后执行；不是分解父矩阵后一次性重组 TRS。
     if ((flags & 3u) == 2u) strip(flags);
     for (std::size_t column = 0; column < 3; ++column)

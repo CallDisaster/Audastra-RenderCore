@@ -3,7 +3,7 @@
 
 # Audastra RenderCore
 
-Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.32（工程内部名 War3RenderCore）。
+Audastra 地图编辑器与 WarVK 共用的经典版 Warcraft III（1.27a）模型渲染核心，当前版本 0.1.33（工程内部名 War3RenderCore）。
 内容：经典 MDX 有界解析、冻结姿态参考、预热 CPU 批量求值、插件输入可移植校验与原创测试。
 只依赖 C++20 编译器和标准库，不包含 Qt、设备、GPU 后端、MPQ 读取或游戏安装逻辑。
 浮点选项为 MSVC `/fp:precise`、其他编译器 `-ffp-contract=off`。
@@ -55,6 +55,11 @@ FORGE 配置及实际消费者构建都拒绝未提交的共享修改；不要�
 逐位相同的轨迹生效，不改变源键序。成功警告通过独立有界视图提供材质层及原键偏移，
 默认 PoseDiagnostic 仍为32字节。PREM 读取不代表子模型已经发射或 GPU 绘制。
 接口和边界见 `docs/KMTA_PREM_PREVIEW.md`；候选验证回执由消费者记录。
+
+0.1.33 按游戏的规则处理朝向镜头的节点：锁 Z、锁 Y 时面片的 +X 朝镜头（之前朝的是另一面，面片会侧对镜头），锁 X 时第三轴与原版一样镜像；整体朝向优先于锁轴，多个锁轴取第一个。
+转向按游戏的次序放在继承流程里，和“不继承旋转/缩放”同时出现时结果也一致（见 `src/RenderCore/Inheritance.md`）。
+限制：锁 Z 在游戏里固定的是世界竖直轴，这里求值时没有实例变换，用的是模型自己的竖直轴，倾斜摆放的物体会有差别；
+游戏用全场景同一个视线方向，这里用镜头到轴心的方向，画面边缘会偏一些；`0x80`（锚定镜头）仍按整体朝向预览，不是游戏的算法。
 
 0.1.32 新增动态水面可选尾部（`RenderPluginTerrainWater.h`，能力位 `WAR3_RENDER_VIEWPORT_CAP_TERRAIN_WATER`）：
 `setTerrainWater` 交水面贴图的全部帧、平铺格数与按水深取色的 256 级色带，`setTerrainWaterFrame` 换帧。水面跨格连续平铺、

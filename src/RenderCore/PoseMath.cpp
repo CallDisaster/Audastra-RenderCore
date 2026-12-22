@@ -102,45 +102,54 @@ Vec3 UnitVector(const Vec3& value, Code code, Evaluation& e) noexcept {
     (void)CheckFinite(result, e);
     return result;
 }
-Matrix4 AxisRotation(std::size_t axis, double cosine, double sine) noexcept {
-    auto matrix = Identity();
-    const auto a = (axis + 1) % 3, b = (axis + 2) % 3;
-    matrix[a * 4 + a] = static_cast<float>(cosine); matrix[b * 4 + a] = static_cast<float>(-sine);
-    matrix[a * 4 + b] = static_cast<float>(sine); matrix[b * 4 + b] = static_cast<float>(cosine);
-    return matrix;
-}
-Matrix4 FacingBasis(const Vec3& towardEye, const Vec3& cameraUp, std::uint32_t flags, Evaluation& e) noexcept {
-    if (!e.Good()) return {};
-    const auto lock = flags & 0x70u;
-    if (lock != 0 && lock != 0x10u && lock != 0x20u && lock != 0x40u) {
-        e.Fail(Code::PoseCameraFlagsUnsupported); return {};
-    }
-    if (lock != 0) {
-        const std::size_t axis = lock == 0x10u ? 0 : lock == 0x20u ? 1 : 2;
-        const std::size_t a = axis == 1 ? 2 : 1, b = 3 - axis - a;
-        const double towardA = towardEye[a], towardB = towardEye[b];
-        const auto length = std::hypot(towardA, towardB);
-        if (length < 1e-8) { e.Warn(Code::CameraAxisSingular); return Identity(); }
-        const Vec3 reference{a == 0 ? 1.0f : 0.0f, a == 1 ? 1.0f : 0.0f, a == 2 ? 1.0f : 0.0f};
-        const auto rotated = Cross(Vec3{axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f,
-            axis == 2 ? 1.0f : 0.0f}, reference);
-        return AxisRotation(axis, towardA / length, towardEye[b] / (length * rotated[b]));
-    }
-    const auto facing = UnitVector(towardEye, Code::PoseCameraInvalid, e);
-    if (!e.Good()) return {};
-    // 无锁 billboard 的本地 YZ 平面以 +X 为法线；仅通用预览，未声明原版逐帧等价。
-    auto right = Cross(cameraUp, facing);
-    if (std::hypot(static_cast<double>(right[0]), right[1], right[2]) < 1e-8)
-        right = Cross(std::abs(facing[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0}, facing);
-    right = UnitVector(right, Code::PoseCameraInvalid, e);
-    const auto up = UnitVector(Cross(facing, right), Code::PoseCameraInvalid, e);
+Matrix4 Columns(const Vec3& x, const Vec3& y, const Vec3& z) noexcept {
     auto matrix = Identity();
     for (std::size_t row = 0; row < 3; ++row) {
-        matrix[row] = facing[row]; matrix[4 + row] = right[row]; matrix[8 + row] = up[row];
+        matrix[row] = x[row]; matrix[4 + row] = y[row]; matrix[8 + row] = z[row];
     }
     return matrix;
 }
 } // namespace
+
+// 游戏（1.27a）与原版编辑器同一段代码的朝向规则，列向量基 [X,Y,Z]：
+//   0x8  整体朝向：X 朝镜头，Y 水平，Z = X×Y；优先于锁轴。多个锁轴同时出现时按 X、Y、Z 取第一个。
+//   0x10 锁 X：X 保持节点当前的轴，Y 朝镜头，Z = Y×X（原版这一种就是镜像的）。
+//   0x20 锁 Y：Y 保持节点当前的轴，X 朝镜头，Z = X×Y。
+//   0x40 锁 Z：Z 固定竖直，X 朝镜头，Y = Z×X。
+Matrix4 FacingBasis(const LocalCamera& camera, const Matrix4& axes, std::uint32_t flags, Evaluation& e) noexcept {
+    const auto cameraUp = UnitVector(camera.up, Code::PoseCameraInvalid, e);
+    if (!e.Good()) return {};
+    const Vec3 towardEye = Subtract(camera.eye, {axes[12], axes[13], axes[14]});
+    if (IsAxisLocked(flags)) {
+        const std::size_t axis = (flags & 0x10u) != 0 ? 0 : (flags & 0x20u) != 0 ? 1 : 2;
+        Vec3 fixed{0, 0, 1};
+        if (axis != 2)
+            for (std::size_t row = 0; row < 3; ++row) fixed[row] = axes[axis * 4 + row];
+        const auto fixedLength = std::hypot(static_cast<double>(fixed[0]), fixed[1], fixed[2]);
+        const auto side = Cross(towardEye, fixed);
+        const auto sideLength = std::hypot(static_cast<double>(side[0]), side[1], side[2]);
+        if (fixedLength < 1e-8 || sideLength < 1e-8) {
+            e.Warn(Code::CameraAxisSingular);
+            return Identity();
+        }
+        Vec3 unitFixed{}, unitSide{};
+        for (std::size_t row = 0; row < 3; ++row) {
+            unitFixed[row] = static_cast<float>(fixed[row] / fixedLength);
+            unitSide[row] = static_cast<float>(side[row] / sideLength);
+        }
+        const auto toward = Cross(unitFixed, unitSide);
+        if (axis == 0) return Columns(unitFixed, toward, unitSide);
+        if (axis == 1) return Columns(toward, unitFixed, unitSide);
+        return Columns(toward, Cross(unitFixed, toward), unitFixed);
+    }
+    const auto facing = UnitVector(towardEye, Code::PoseCameraInvalid, e);
+    if (!e.Good()) return {};
+    auto right = Cross(cameraUp, facing);
+    if (std::hypot(static_cast<double>(right[0]), right[1], right[2]) < 1e-8)
+        right = Cross(std::abs(facing[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0}, facing);
+    right = UnitVector(right, Code::PoseCameraInvalid, e);
+    return Columns(facing, right, UnitVector(Cross(facing, right), Code::PoseCameraInvalid, e));
+}
 
 bool CheckCamera(const LocalCamera& camera, Evaluation& e) noexcept {
     if (!CheckFinite(camera.eye, e) || !CheckFinite(camera.up, e)) return false;
@@ -178,24 +187,6 @@ Vec3 TransformNormal(const Matrix4& matrix, const Vec3& normal, Evaluation& e) n
     for (std::size_t row = 0; row < 3; ++row) normalized[row] = static_cast<float>(result[row] / magnitude);
     (void)CheckFinite(normalized, e);
     return normalized;
-}
-Matrix4 CameraFacingWorld(const NodePose& node, const Matrix4& staticWorld,
-    const LocalCamera& camera, std::uint32_t flags, Evaluation& e) noexcept {
-    const auto anchor = TransformPosition(staticWorld, node.pivot, e);
-    const auto towardEye = Subtract(camera.eye, anchor);
-    const auto basis = FacingBasis(towardEye, UnitVector(camera.up, Code::PoseCameraInvalid, e), flags, e);
-    auto spin = node; spin.pivot = {}; spin.translation = {};
-    const auto oriented = Multiply(basis, LocalMatrix(spin, e), e);
-    if (!e.Good()) return {};
-    auto world = oriented;
-    for (std::size_t row = 0; row < 3; ++row) {
-        double moved = anchor[row];
-        for (std::size_t column = 0; column < 3; ++column)
-            moved -= static_cast<double>(oriented[column * 4 + row]) * node.pivot[column];
-        world[12 + row] = static_cast<float>(moved);
-    }
-    (void)CheckFinite(world, e);
-    return world;
 }
 GroupMatrix Pack(const Matrix4& matrix) noexcept {
     GroupMatrix result;

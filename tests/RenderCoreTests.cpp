@@ -225,7 +225,14 @@ void Oracle() {
     m = model; m.sequences[0].flags = 7; AgainstReference(m, Request(), Code::PoseSequenceUnsupported);
     r = Request(); r.sequenceIndex = 99; AgainstReference(model, r, Code::PoseSequenceInvalid);
     r = Request(); r.hasCamera = 1; r.camera.up = {}; AgainstReference(model, r, Code::PoseCameraInvalid);
-    m = model; m.bones[0].flags = 0x38; r.camera.up = {0, 0, 1}; AgainstReference(m, r, Code::PoseCameraFlagsUnsupported);
+    // 朝向镜头的每种标志在带父级旋转与不等比缩放时，两份实现逐位一致。
+    for (const std::uint32_t flags : {0x8u, 0x10u, 0x20u, 0x40u, 0x38u, 0x50u, 0x80u, 0x12u, 0x24u, 0x0Au, 0x0Cu,
+             0x0Eu, 0x16u, 0x46u, 0x09u, 0x0Du, 0x11u, 0x2Bu}) {
+        m = model; m.bones[0].flags = flags;
+        m.helpers[0].rotation = MdxNodeTrack<4>{MdxInterpolation::None, UINT32_MAX, {{0, {0, 0.6f, 0, 0.8f}, {}, {}}}};
+        m.helpers[0].scaling = MdxNodeTrack<3>{MdxInterpolation::None, UINT32_MAX, {{0, {1.5f, 0.5f, 2}, {}, {}}}};
+        r = Request(); r.hasCamera = 1; r.camera = {{40, -70, 90}, {0, 0, 1}}; AgainstReference(m, r);
+    }
     m = model; auto& a = *m.geosets[1].animation;
     a.alphaKeys = {{100, 0.2f}, {900, 0.8f}}; AgainstReference(m);
     r = Request(); r.sequenceElapsedMs = 0; AgainstReference(m, r); // 首键前按原版接缝回绕，不再拒绝
@@ -278,6 +285,43 @@ void Oracle() {
     }
     std::cout << "oracle requests=" << checkedRequests << " nodes=" << checkedNodes << " vertices=" << checkedVertices
               << " bitwise_mismatches=0 diagnostic_mismatches=0\n";
+}
+// 朝向镜头与继承标志的次序。期望值按 1.27a 的步骤手算，不取自任何一份实现：
+//   父级 → [整体朝向：各轴长度 × 朝向基] → [只不继承旋转：各轴长度] → 自身旋转 → [锁轴：各轴长度 × 朝向基]
+//   → [不继承缩放：各轴归一；同时不继承旋转则清成单位] → 自身缩放。
+// 父级绕 Z 转 90 度、缩放 2/3/4；自身绕 X 转 90 度、缩放 5/6/7；轴心都在原点。
+void CameraFacingOrder() {
+    const float half = std::sqrt(0.5f);
+    auto model = Model();
+    model.pivots = {{0, 0, 0}, {0, 0, 0}};
+    auto& parent = model.helpers[0]; auto& node = model.bones[0];
+    parent.flags = 0; parent.translation.reset(); node.translation.reset();
+    parent.rotation = MdxNodeTrack<4>{MdxInterpolation::None, UINT32_MAX, {{0, {0, 0, half, half}, {}, {}}}};
+    parent.scaling = MdxNodeTrack<3>{MdxInterpolation::None, UINT32_MAX, {{0, {2, 3, 4}, {}, {}}}};
+    node.rotation = MdxNodeTrack<4>{MdxInterpolation::None, UINT32_MAX, {{0, {half, 0, 0, half}, {}, {}}}};
+    node.scaling = MdxNodeTrack<3>{MdxInterpolation::None, UINT32_MAX, {{0, {5, 6, 7}, {}, {}}}};
+    struct Case { std::uint32_t flags; Vec3 eye, x, y, z; const char* text; };
+    const Vec3 level{60, 80, 0}, raised{60, 0, 80};
+    const std::array cases{
+        Case{0x08, level, {6, 12, 0}, {0, 0, 24}, {11.2f, -12.6f, 0}, "整体朝向：父级长度沿朝向之后的世界轴，再乘自身旋转"},
+        Case{0x0A, level, {2.236068f, 4.472136f, 0}, {0, 0, 6}, {4.6505469f, -5.2318652f, 0}, "整体朝向且不继承缩放：最后才归一"},
+        Case{0x0C, level, {13.416408f, 0, 0}, {0, 0, 24}, {0, -16.858232f, 0}, "整体朝向且不继承旋转：转完又被清掉，不朝镜头"},
+        Case{0x0E, level, {5, 0, 0}, {0, 6, 0}, {0, 0, 7}, "整体朝向且都不继承：只剩自身缩放"},
+        Case{0x10, raised, {0, 20, 0}, {7.2f, 0, 14.4f}, {-11.2f, 0, 12.6f}, "锁 X：用自身旋转之后的轴和长度"},
+        Case{0x12, raised, {0, 5, 0}, {2.6832816f, 0, 5.3665631f}, {-4.6505469f, 0, 5.2318652f}, "锁 X 且不继承缩放：转向之后才归一"},
+        Case{0x14, raised, {10, 0, 0}, {0, 0, 18}, {0, 28, 0}, "锁 X 且不继承旋转：先剥离父级旋转，仍朝镜头"},
+        Case{0x16, raised, {5, 0, 0}, {0, 6, 0}, {0, 0, 7}, "锁 X 且都不继承：转向也被清掉"}};
+    for (const auto& item : cases) {
+        node.flags = item.flags;
+        auto request = Request(); request.hasCamera = 1; request.camera = {item.eye, {0, 0, 1}};
+        AgainstReference(model, request);
+        const auto pose = SampleMdxNodePose(model, ReferenceRequest(request, node.objectId));
+        Require(pose.Succeeded(), item.text);
+        const auto& matrix = pose.value->chain.back().worldMatrix;
+        for (std::size_t row = 0; row < 3; ++row)
+            Require(std::abs(matrix[row] - item.x[row]) < 1e-4f && std::abs(matrix[4 + row] - item.y[row]) < 1e-4f
+                && std::abs(matrix[8 + row] - item.z[row]) < 1e-4f && std::abs(matrix[12 + row]) < 1e-4f, item.text);
+    }
 }
 void BillboardYZQuad() {
     auto model = Model();
@@ -361,7 +405,7 @@ void Instances() {
         requests[0].sequenceElapsedMs = frame; valid = valid && evaluator.Evaluate(requests).failedInstances == 0;
     }
     const auto allocations = RenderCoreAllocProbe::End(); Require(valid && allocations == 0, "热路径分配或失败");
-    auto warningModel = Model(); warningModel.helpers[0].flags = 0x48;
+    auto warningModel = Model(); warningModel.helpers[0].flags = 0x40;
     warningModel.helpers[0].translation->keys.clear();
     warningModel.bones[0].rotation = MdxNodeTrack<4>{MdxInterpolation::Hermite, UINT32_MAX,
         {{0, {0, 0, 0, 1}, {}, {}}, {1000, {0, 0, 1, 0}, {}, {}}}};
@@ -473,7 +517,7 @@ int main(int argc, char** argv) {
     try {
         Require(argc == 2, "用法：war3-render-core-tests oracle|instances|external");
         const std::string group = argv[1];
-        if (group == "oracle") { Oracle(); BillboardYZQuad(); RigidStaticPreview(); }
+        if (group == "oracle") { Oracle(); CameraFacingOrder(); BillboardYZQuad(); RigidStaticPreview(); }
         else if (group == "instances") Instances(); else if (group == "external") External();
         else throw std::runtime_error("未知测试分组");
         std::cout << "PASS " << group << '\n'; return 0;

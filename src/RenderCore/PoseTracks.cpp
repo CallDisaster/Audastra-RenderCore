@@ -188,16 +188,14 @@ bool EvaluateComputed(const ModelData& model, const PoseRequest& request, std::u
         node.localMatrix = LocalMatrix(node, e);
         node.worldMatrix = source.layout.parentIndex == NoIndex ? node.localMatrix
             : Multiply(nodes[source.layout.parentIndex].worldMatrix, node.localMatrix, e);
-        if ((source.layout.flags & 7u) != 0 && e.Good())
+        const bool facing = (source.layout.flags & 0xF8u) != 0;
+        const auto* camera = facing && request.hasCamera != 0 ? &request.camera : nullptr;
+        if (camera) e.track = TrackKind::None; // 镜头本身的错误不归到某条轨道
+        if (((source.layout.flags & 7u) != 0 || camera) && e.Good())
             node.worldMatrix = InheritedWorld(node, source.layout.parentIndex == NoIndex ? nullptr
-                : &nodes[source.layout.parentIndex], source.layout.flags, e);
+                : &nodes[source.layout.parentIndex], source.layout.flags, camera, e);
         e.track = TrackKind::None;
-        if ((source.layout.flags & 0xF8u) != 0 && e.Good()) {
-            if (request.hasCamera != 0) {
-                node.worldMatrix = CameraFacingWorld(node, node.worldMatrix, request.camera, source.layout.flags, e);
-                if (e.Good()) e.Warn(Code::GenericCameraPreview);
-            } else e.Warn(Code::CameraStaticPreview);
-        }
+        if (facing && e.Good()) e.Warn(camera ? Code::GenericCameraPreview : Code::CameraStaticPreview);
         if (!e.Good()) return false;
         nodes[i] = node;
     }
