@@ -309,6 +309,7 @@ struct War3RenderTerrainLightV2;
 struct War3RenderPointLightsV2;
 struct War3RenderPointLightStatusV2;
 struct War3RenderSkyLightV2;
+struct War3RenderTerrainWaterV2;
 struct War3RenderPluginApiV2 {
     std::uint32_t structSize;
     std::uint32_t apiVersion;
@@ -432,6 +433,9 @@ struct War3RenderPluginApiV2 {
     std::int32_t (WAR3_RENDER_CALL* getPointLightStatus)(War3RendererHandle, War3RenderPointLightStatusV2*);
     // 天空光可选尾部：核offsetof+sizeof指针及非空，再查能力位SKY_LIGHT。合同见RenderPluginSkyLight.h。
     std::int32_t (WAR3_RENDER_CALL* setSkyLight)(War3RendererHandle, const War3RenderSkyLightV2*);
+    // 动态水面可选尾部：两个入口分别核offsetof+sizeof指针及非空，再查能力位TERRAIN_WATER。合同见RenderPluginTerrainWater.h。
+    std::int32_t (WAR3_RENDER_CALL* setTerrainWater)(War3RendererHandle, const War3RenderTerrainWaterV2*);
+    std::int32_t (WAR3_RENDER_CALL* setTerrainWaterFrame)(War3RendererHandle, std::uint32_t frame);
 };
 using War3GetRenderPluginApiV2 = const War3RenderPluginApiV2* (WAR3_RENDER_CALL*)(std::uint32_t);
 WAR3_RENDER_EXPORT const War3RenderPluginApiV2* WAR3_RENDER_CALL
