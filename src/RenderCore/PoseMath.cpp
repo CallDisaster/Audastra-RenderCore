@@ -115,14 +115,14 @@ Matrix4 Columns(const Vec3& x, const Vec3& y, const Vec3& z) noexcept {
 //   0x8  整体朝向：X 朝镜头，Y 水平，Z = X×Y；优先于锁轴。多个锁轴同时出现时按 X、Y、Z 取第一个。
 //   0x10 锁 X：X 保持节点当前的轴，Y 朝镜头，Z = Y×X（原版这一种就是镜像的）。
 //   0x20 锁 Y：Y 保持节点当前的轴，X 朝镜头，Z = X×Y。
-//   0x40 锁 Z：Z 固定竖直，X 朝镜头，Y = Z×X。
+//   0x40 锁 Z：Z 固定为世界的竖直方向，X 朝镜头，Y = Z×X。
 Matrix4 FacingBasis(const LocalCamera& camera, const Matrix4& axes, std::uint32_t flags, Evaluation& e) noexcept {
     const auto cameraUp = UnitVector(camera.up, Code::PoseCameraInvalid, e);
     if (!e.Good()) return {};
     const Vec3 towardEye = Subtract(camera.eye, {axes[12], axes[13], axes[14]});
     if (IsAxisLocked(flags)) {
         const std::size_t axis = (flags & 0x10u) != 0 ? 0 : (flags & 0x20u) != 0 ? 1 : 2;
-        Vec3 fixed{0, 0, 1};
+        Vec3 fixed = cameraUp; // 倾斜摆放的实例，世界竖直在模型局部不是 (0,0,1)
         if (axis != 2)
             for (std::size_t row = 0; row < 3; ++row) fixed[row] = axes[axis * 4 + row];
         const auto fixedLength = std::hypot(static_cast<double>(fixed[0]), fixed[1], fixed[2]);

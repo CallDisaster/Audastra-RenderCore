@@ -300,7 +300,7 @@ void CameraFacingOrder() {
     parent.scaling = MdxNodeTrack<3>{MdxInterpolation::None, UINT32_MAX, {{0, {2, 3, 4}, {}, {}}}};
     node.rotation = MdxNodeTrack<4>{MdxInterpolation::None, UINT32_MAX, {{0, {half, 0, 0, half}, {}, {}}}};
     node.scaling = MdxNodeTrack<3>{MdxInterpolation::None, UINT32_MAX, {{0, {5, 6, 7}, {}, {}}}};
-    struct Case { std::uint32_t flags; Vec3 eye, x, y, z; const char* text; };
+    struct Case { std::uint32_t flags; Vec3 eye, x, y, z; const char* text; Vec3 up{0, 0, 1}; };
     const Vec3 level{60, 80, 0}, raised{60, 0, 80};
     const std::array cases{
         Case{0x08, level, {6, 12, 0}, {0, 0, 24}, {11.2f, -12.6f, 0}, "整体朝向：父级长度沿朝向之后的世界轴，再乘自身旋转"},
@@ -310,10 +310,12 @@ void CameraFacingOrder() {
         Case{0x10, raised, {0, 20, 0}, {7.2f, 0, 14.4f}, {-11.2f, 0, 12.6f}, "锁 X：用自身旋转之后的轴和长度"},
         Case{0x12, raised, {0, 5, 0}, {2.6832816f, 0, 5.3665631f}, {-4.6505469f, 0, 5.2318652f}, "锁 X 且不继承缩放：转向之后才归一"},
         Case{0x14, raised, {10, 0, 0}, {0, 0, 18}, {0, 28, 0}, "锁 X 且不继承旋转：先剥离父级旋转，仍朝镜头"},
-        Case{0x16, raised, {5, 0, 0}, {0, 6, 0}, {0, 0, 7}, "锁 X 且都不继承：转向也被清掉"}};
+        Case{0x16, raised, {5, 0, 0}, {0, 6, 0}, {0, 0, 7}, "锁 X 且都不继承：转向也被清掉"},
+        Case{0x40, raised, {10, 0, 0}, {0, 24, 0}, {0, 0, 21}, "锁 Z：立着，X 朝镜头"},
+        Case{0x40, {110, 0, -20}, {8, 0, -9}, {0, 24, 0}, {8.4f, 0, 16.8f}, "锁 Z、实例倾斜摆放：沿世界的竖直方向立着", {0.6f, 0, 0.8f}}};
     for (const auto& item : cases) {
         node.flags = item.flags;
-        auto request = Request(); request.hasCamera = 1; request.camera = {item.eye, {0, 0, 1}};
+        auto request = Request(); request.hasCamera = 1; request.camera = {item.eye, item.up};
         AgainstReference(model, request);
         const auto pose = SampleMdxNodePose(model, ReferenceRequest(request, node.objectId));
         Require(pose.Succeeded(), item.text);

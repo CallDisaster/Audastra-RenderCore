@@ -66,6 +66,8 @@ struct ExternalGroupSlice {
     CoordinateSpace space = CoordinateSpace::ModelLocal;
     std::uint32_t worldTransformApplied = 0;
 };
+// 模型局部空间的镜头：两项都由调用方用实例变换的逆换算过来。
+// up 是世界的竖直方向，不是镜头自己的上方；锁 Z 的节点按它立着，倾斜摆放的实例因此不是 (0,0,1)。
 struct LocalCamera {
     Vec3 eye{};
     Vec3 up{0, 0, 1};
