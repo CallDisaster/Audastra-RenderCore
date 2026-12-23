@@ -25,11 +25,11 @@ bool Code(const auto& result, std::string_view code) {
     return std::any_of(result.diagnostics.begin(), result.diagnostics.end(),
         [&](const auto& diagnostic) { return diagnostic.code == code; });
 }
-std::uint32_t U32(std::span<const std::byte> bytes, std::size_t offset) {
+std::uint32_t U32(std::span<const std::byte> bytes, std::uint64_t offset) {
     Check(offset <= bytes.size() && bytes.size() - offset >= 4, "test source U32 bounds");
     std::uint32_t value = 0; std::memcpy(&value, bytes.data() + offset, 4); return value;
 }
-void Patch(std::vector<std::byte>& bytes, std::size_t offset, std::uint32_t value) {
+void Patch(std::vector<std::byte>& bytes, std::uint64_t offset, std::uint32_t value) {
     Check(offset <= bytes.size() && bytes.size() - offset >= 4, "test patch bounds");
     std::memcpy(bytes.data() + offset, &value, 4);
 }

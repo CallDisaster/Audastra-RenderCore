@@ -13,7 +13,7 @@ using MdxClassicNodeTests::Check;
 using MdxClassicNodeTests::WriteU32;
 using MdxClassicNodeTests::Rejected;
 
-inline std::uint32_t Word(const std::vector<std::byte>& bytes, std::size_t offset) {
+inline std::uint32_t Word(const std::vector<std::byte>& bytes, std::uint64_t offset) {
     Check(offset <= bytes.size() && bytes.size() - offset >= 4, "兼容夹具字段越界");
     std::uint32_t value = 0; std::memcpy(&value, bytes.data() + offset, 4); return value;
 }
